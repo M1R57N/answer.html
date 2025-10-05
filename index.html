@@ -1,0 +1,194 @@
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  
+  <title>Merlin Code Runner - Floating Output</title>  
+  
+  <!-- CodeMirror -->  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.css" />  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.js"></script>  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/javascript/javascript.min.js"></script>  
+  
+  <style>  
+    body {  
+      background: radial-gradient(circle at top, #0f2027, #203a43, #2c5364);  
+      color: #e0e0e0;  
+      font-family: "JetBrains Mono", Consolas, monospace;  
+      display: flex;  
+      flex-direction: column;  
+      align-items: center;  
+      height: 100vh;  
+      margin: 0;  
+      padding: 20px;  
+      overflow: hidden;  
+    }  
+  
+    h1 {  
+      margin: 0 0 14px 0;  
+      letter-spacing: 1px;  
+      font-weight: 500;  
+      color: #00ffc6;  
+      text-shadow: 0 0 10px rgba(0,255,198,0.28);  
+      transition: transform 0.8s ease;  
+    }  
+  
+    .editor-container {  
+      width: 90%;  
+      max-width: 900px;  
+      border-radius: 10px;  
+      overflow: hidden;  
+      box-shadow: 0 0 30px rgba(0,255,136,0.18);  
+      margin-bottom: 18px;  
+      transition: transform 0.6s ease, opacity 0.6s ease;  
+    }  
+  
+    .editor-container.hidden {  
+      transform: translateY(-200%);  
+      opacity: 0;  
+      pointer-events: none;  
+    }  
+  
+    .CodeMirror {  
+      height: 340px;  
+      font-size: 15.5px;  
+      background-color: #121212;  
+      color: #f8f8f2;  
+      line-height: 1.6;  
+    }  
+  
+    .CodeMirror-gutters {  
+      background-color: #212121 !important;  
+      border-right: 1px solid rgba(255,255,255,0.03);  
+    }  
+  
+    .CodeMirror-gutters .CodeMirror-linenumber {  
+      color: #bdbdbd;  
+      font-size: 13px;  
+    }  
+  
+    .CodeMirror-cursor {  
+      border-left: 2px solid #00ff88 !important;  
+    }  
+  
+    button {  
+      background: linear-gradient(90deg, #00ff88, #00b3ff);  
+      color: #000;  
+      font-weight: 700;  
+      border: none;  
+      padding: 12px 26px;  
+      border-radius: 10px;  
+      cursor: pointer;  
+      transition: all 0.35s ease;  
+      font-size: 16px;  
+      box-shadow: 0 6px 22px rgba(0,187,255,0.12);  
+      position: relative;  
+      z-index: 2;  
+    }  
+  
+    button:hover { transform: translateY(-4px); }  
+  
+    pre#output {  
+      width: 90%;  
+      max-width: 900px;  
+      background: #121212;  
+      border-radius: 10px;  
+      padding: 18px;  
+      overflow-x: auto;  
+      font-size: 15.5px;  
+      display: block;  
+      white-space: pre-wrap;  
+      word-wrap: break-word;  
+      box-shadow: 0 0 25px rgba(0,255,136,0.12);  
+      color: #00ffc6;  
+      margin-top: 8px;  
+      transition: all 0.8s ease;  
+      opacity: 0;  
+      transform: translateY(50px);  
+      position: relative;  
+      z-index: 1;  
+    }  
+  
+    /* لما يكون الوضع Active (بعد الضغط Run) */  
+    body.active #output,  
+    body.active #runBtn {  
+      transform: translateY(-250px);  
+      opacity: 1;  
+    }  
+  
+    body.active h1 {  
+      transform: translateY(-250px);  
+    }  
+  
+    .hidden {  
+      opacity: 0;  
+      transform: translateY(8px);  
+      pointer-events: none;  
+    }  
+  
+    .visible {  
+      opacity: 1;  
+      transform: translateY(0);  
+    }  
+  
+    ::-webkit-scrollbar { width: 8px; height: 8px; }  
+    ::-webkit-scrollbar-thumb { background: rgba(0,255,136,0.25); border-radius: 6px; }  
+  </style>  
+</head>  
+<body>  
+  <h1>⚡ Merlin Code Runner</h1>  
+  
+  <div class="editor-container" id="editor-container">  
+    <textarea id="editor"></textarea>  
+  </div>  
+  
+  <button id="runBtn">Run</button>  
+  <pre id="output">📜 Output will appear here...</pre>  
+  
+  <script>  
+    const editor = CodeMirror.fromTextArea(document.getElementById("editor"), {  
+      mode: "javascript",  
+      lineNumbers: true,  
+      theme: "default",  
+      autoCloseBrackets: true,  
+      tabSize: 2,  
+    });  
+  
+    const runBtn = document.getElementById("runBtn");  
+    const output = document.getElementById("output");  
+    const editorContainer = document.getElementById("editor-container");  
+    const body = document.body;  
+  
+    runBtn.addEventListener("click", () => {  
+      if (runBtn.textContent.trim().toLowerCase() === "run") {  
+        const code = editor.getValue().trim();  
+        editorContainer.classList.add("hidden");  
+        runBtn.textContent = "Edit";  
+        body.classList.add("active");  
+        output.style.color = "#00ffc6";  
+  
+        try {  
+          const oldLog = console.log;  
+          output.textContent = "📜 Output:\n\n";  
+          console.log = (...args) => {  
+            output.textContent += args.join(" ") + "\n";  
+            oldLog(...args);  
+          };  
+          const result = eval(code);  
+          if (result !== undefined) {  
+            output.textContent += "\nReturn: " + String(result) + "\n";  
+          }  
+          console.log = oldLog;  
+        } catch (err) {  
+          output.textContent = "❌ Error: " + err.message;  
+          output.style.color = "#ff6b6b";  
+        }  
+      } else {  
+        editorContainer.classList.remove("hidden");  
+        body.classList.remove("active");  
+        runBtn.textContent = "Run";  
+      }  
+    });  
+  </script>  
+</body>  
+</html>
